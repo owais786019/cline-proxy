@@ -1,0 +1,40 @@
+name: Build Go binary
+
+# Builds a downloadable Linux amd64 binary of cline-proxy.
+# No Docker needed on your machine — grab the artifact from the Actions run page
+# or with `gh run download`.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build linux/amd64 binary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: Build binary
+        run: |
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o cline-proxy-linux-amd64 .
+
+      - name: Verify binary runs
+        run: file cline-proxy-linux-amd64 && ./cline-proxy-linux-amd64 -h 2>&1 | head -5 || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cline-proxy-linux-amd64
+          path: cline-proxy-linux-amd64
+          retention-days: 7
